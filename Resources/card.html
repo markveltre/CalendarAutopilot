@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add to Calendar</title>
+<style>
+:root{--bg:#f7f6f3;--card:#fff;--text:#1f1e1c;--muted:#6b6963;--line:#e3e1db;--accent:#c96442;--accent-text:#fff;--warn-bg:#fdf3e1;--warn-line:#e9b45a;--ok:#2f7d4f;--field:#fbfaf8}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1b19;--card:#262522;--text:#ecebe7;--muted:#a19f98;--line:#3a3935;--accent:#d97757;--warn-bg:#3a2f1c;--warn-line:#b58434;--ok:#6cc08c;--field:#2d2c29}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;padding:12px}
+h1{font-size:14px;font-weight:600;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.src{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px;max-height:72px;overflow:auto;font-size:12px;color:var(--muted);white-space:pre-wrap}
+.src img{max-width:100%;max-height:56px;object-fit:contain;cursor:zoom-in;border-radius:6px;display:block}
+.q{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+label{display:block;font-size:11px;color:var(--muted);margin:7px 0 3px}
+label:first-child{margin-top:0}
+input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:7px;padding:6px 8px}
+textarea{resize:vertical;min-height:38px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.unsure{border-color:var(--warn-line);background:var(--warn-bg)}
+.row{display:flex;gap:8px}.row>div{flex:1}
+.chk{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--muted)}.chk input{width:auto}
+.btns{display:flex;gap:8px;margin-top:10px}
+button{font:inherit;font-weight:600;border-radius:8px;padding:7px 12px;border:1px solid var(--line);background:var(--field);color:var(--text);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-text);flex:1}
+button:disabled{opacity:.55;cursor:default}
+.status{font-size:13px;margin-top:10px;color:var(--muted)}
+.done{color:var(--ok);font-weight:600}
+.err{color:#c0392b}
+.spin{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s 0.8s linear infinite;display:inline-block}
+@keyframes s{to{transform:rotate(360deg)}}
+.hint{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+<h1>Add to Calendar</h1>
+<div class="src" id="src"></div>
+<div id="main"><div class="card"><span class="spin"></span>&nbsp; Reading it…</div></div>
+<div class="hint">Nothing is added until you click Add · Esc to close</div>
+<script>
+let CALS=[],DEF='';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function j(url,opt){const body=opt&&opt.body?JSON.parse(opt.body):null;try{return await window.webkit.messageHandlers.ca.postMessage({path:url.replace(/^\//,''),body})}catch(e){throw new Error((e&&e.message)||String(e)||'Something went wrong')}}
+function closeWin(){window.webkit.messageHandlers.ca.postMessage({path:'close',body:null}).catch(()=>{})}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeWin()});
+
+function cardHTML(ev,i){
+  const u=f=>(ev.unsure||[]).includes(f)||((f!=='location'&&f!=='link')&&!ev[f]&&!(ev.allDay&&(f==='start'||f==='end')))?'unsure':'';
+  const opts=CALS.map(c=>`<option ${c===ev.calendar?'selected':''}>${c}</option>`).join('');
+  return `<div class="card" data-i="${i}" data-suggested="${esc(ev.calendar)}">
+  <label>What</label><input class="f-title ${u('title')}" value="${esc(ev.title)}">
+  <div class="row"><div><label>Date</label><input type="date" class="f-date ${u('date')}" value="${esc(ev.date)}"></div>
+  <div><label>Calendar</label><select class="f-calendar ${u('calendar')}">${opts}</select></div></div>
+  <div class="row times" ${ev.allDay?'style="display:none"':''}><div><label>Start</label><input type="time" class="f-start ${u('start')}" value="${esc(ev.start)}"></div>
+  <div><label>End</label><input type="time" class="f-end ${u('end')}" value="${esc(ev.end)}"></div></div>
+  <label class="chk"><input type="checkbox" class="f-allDay" ${ev.allDay?'checked':''}> All day</label>
+  <label>Where</label><input class="f-location" value="${esc(ev.location)}" placeholder="optional">
+  <label>Meeting link</label><input type="url" class="f-link" value="${esc(ev.link)}" placeholder="Zoom / Teams / Meet link, optional">
+  <label>Notes</label><textarea class="f-notes" rows="1">${esc(ev.notes)}</textarea>
+  <div class="btns"><button class="primary add">Add to calendar</button></div>
+  <div class="status"></div></div>`;
+}
+
+function read(card){
+  const g=c=>card.querySelector('.f-'+c);
+  return {title:g('title').value.trim(),date:g('date').value,calendar:g('calendar').value,start:g('start').value,end:g('end').value,
+    allDay:g('allDay').checked,location:g('location').value.trim(),link:g('link').value.trim(),notes:g('notes').value.trim()};
+}
+
+function wire(card){
+  card.querySelectorAll('input,select,textarea').forEach(el=>el.addEventListener('input',()=>el.classList.remove('unsure')));
+  card.querySelector('.f-allDay').addEventListener('change',e=>{card.querySelector('.times').style.display=e.target.checked?'none':''});
+  card.querySelector('.f-start').addEventListener('change',e=>{
+    const end=card.querySelector('.f-end');if(end.value||!e.target.value)return;
+    const [h,m]=e.target.value.split(':').map(Number);end.value=String((h+1)%24).padStart(2,'0')+':'+String(m).padStart(2,'0');end.classList.remove('unsure')});
+  const btn=card.querySelector('.add'),st=card.querySelector('.status');
+  btn.addEventListener('click',async()=>{
+    const ev=read(card);
+    if(!ev.title||!ev.date||(!ev.allDay&&(!ev.start||!ev.end))){st.innerHTML='<span class="err">Fill in what, date, and times first.</span>';return}
+    if(!ev.allDay&&ev.end<=ev.start){st.innerHTML='<span class="err">End time is before the start time.</span>';return}
+    btn.disabled=true;st.innerHTML='<span class="spin"></span>&nbsp; Adding…';
+    try{
+      const r=await j('/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event:ev,suggested:card.dataset.suggested})});
+      card.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=true);
+      btn.style.display='none';
+      st.innerHTML=`<span class="done">✓ Added to ${esc(ev.calendar)}</span> · <a href="#" class="undo">Undo</a> · <a href="#" class="cls">Close</a>`;
+      st.querySelector('.cls').onclick=e=>{e.preventDefault();closeWin()};
+      st.querySelector('.undo').onclick=async e=>{e.preventDefault();st.innerHTML='<span class="spin"></span>&nbsp; Removing…';
+        try{await j('/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({calendar:ev.calendar,id:r.id})});
+          st.innerHTML='Removed. You can edit and add again.';btn.style.display='';btn.disabled=false;card.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=false)}
+        catch(err){st.innerHTML='<span class="err">'+esc(err.message)+'</span>'}};
+    }catch(err){btn.disabled=false;st.innerHTML='<span class="err">'+esc(err.message)+'</span>'}
+  });
+}
+
+(async()=>{
+  const meta=await j('/meta');CALS=meta.calendars;DEF=meta.default||CALS[0];
+  if(meta.kind==='png'){$('#src').innerHTML='<img alt="Your screenshot" title="Click to enlarge">';$('#src img').src=meta.image;$('#src img').onclick=e=>{const big=e.target.style.maxHeight==='none';e.target.style.maxHeight=big?'':'none';$('#src').style.maxHeight=big?'':'260px'}}
+  else{$('#src').textContent=meta.text||''}
+  try{
+    const d=await j('/extract');
+    if(d.noEvent||!d.events?.length){$('#main').innerHTML=`<div class="card">I couldn't find an event in this.<div class="btns"><button class="manual">Add one manually</button><button class="x">Close</button></div></div>`;
+      $('.x').onclick=closeWin;$('.manual').onclick=()=>render({events:[{title:'',date:'',start:'',end:'',calendar:DEF,unsure:[]}]});return}
+    render(d);
+  }catch(err){$('#main').innerHTML=`<div class="card"><span class="err">${esc(err.message)}</span><div class="btns"><button class="manual">Fill it in myself</button></div></div>`;
+    $('.manual').onclick=()=>render({events:[{title:'',date:'',start:'',end:'',calendar:DEF,unsure:[]}]})}
+})();
+
+function render(d){
+  $('#main').innerHTML=(d.question?`<div class="q">${esc(d.question)}<br><span style="font-size:12px;opacity:.8">Fix the highlighted fields below.</span></div>`:'')+d.events.map(cardHTML).join('');
+  document.querySelectorAll('.card[data-i]').forEach(wire);
+  document.querySelector('.unsure')?.focus();
+}
+</script>
+</body>
+</html>
