@@ -156,11 +156,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func screenshot() {
         guard Config.load() != nil else { SetupWindow.show(); return }
+        // Without Screen Recording permission, screencapture lets you drag a box but saves nothing.
+        guard CGPreflightScreenCaptureAccess() else { askForScreenRecording(); return }
         let url = Paths.newItem(ext: "png")
         DispatchQueue.global(qos: .userInitiated).async {
-            Claude.shell("/usr/sbin/screencapture", ["-i", url.path], timeout: 600)
+            let (status, _, _) = Claude.shell("/usr/sbin/screencapture", ["-i", url.path], timeout: 600)
             let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
-            DispatchQueue.main.async { if size > 0 { CardWindow.show(item: url) } }
+            DispatchQueue.main.async {
+                if size > 0 { CardWindow.show(item: url) }
+                else if status == 0 { self.askForScreenRecording() }   // Esc exits 1; 0 with no file = blocked
+            }
+        }
+    }
+
+    private func askForScreenRecording() {
+        CGRequestScreenCaptureAccess()   // puts Calendar Autopilot in the Screen Recording list
+        NSApp.activate(ignoringOtherApps: true)
+        let a = NSAlert()
+        a.messageText = "Calendar Autopilot needs Screen Recording"
+        a.informativeText = "To read screenshots, turn on Calendar Autopilot in System Settings > Privacy & Security > Screen & System Audio Recording. Then quit Calendar Autopilot from its menu bar icon and open it again."
+        a.addButton(withTitle: "Open Settings")
+        a.addButton(withTitle: "Not Now")
+        if a.runModal() == .alertFirstButtonReturn,
+           let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+            NSWorkspace.shared.open(u)
         }
     }
 
