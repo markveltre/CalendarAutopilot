@@ -77,6 +77,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if let i = args.firstIndex(of: "--card"), i + 1 < args.count {
             CardWindow.show(item: URL(fileURLWithPath: args[i + 1]))
+        } else if !Paths.isTest, !args.contains("--setup"),
+                  // Shows once, on first launch, before setup. Anyone already set up (or with saved
+                  // settings) from before the tutorial existed never gets it forced on them.
+                  TutorialGate.showAtLaunch(isExistingUser: Config.load() != nil || TutorialGate.hadPreferencesAtLaunch) {
+            showTutorial()
         } else if args.contains("--setup") || Config.load() == nil {
             SetupWindow.show()
         }
@@ -110,6 +115,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = item("Set Up Calendars…", #selector(setup))
         _ = item("Edit Calendar Rules…", #selector(editRules))
         loginItem = item("Open at Login", #selector(toggleLogin))
+        _ = item("Show Tutorial…", #selector(openTutorial))
         _ = item("How to Use", #selector(howTo))
         _ = item(ShareApp.menuTitle, #selector(shareApp))
         menu.addItem(.separator())
@@ -215,6 +221,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func toggleLogin() {
         let s = SMAppService.mainApp
         if s.status == .enabled { try? s.unregister() } else { try? s.register() }
+    }
+
+    @MainActor @objc func openTutorial() { showTutorial() }
+
+    /// The paged tour (TutorialPages.swift). Before setup is done, setup opens when it closes.
+    @MainActor private func showTutorial() {
+        let needsSetup = Config.load() == nil
+        TutorialWindow.show(CalendarTutorial.make(beforeSetup: needsSetup), onClose: {
+            if Config.load() == nil { SetupWindow.show() }
+        })
     }
 
     @objc func howTo() {

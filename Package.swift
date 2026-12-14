@@ -6,5 +6,6 @@ let package = Package(
     platforms: [.macOS(.v13)],
     targets: [
         .executableTarget(name: "CalendarAutopilot", path: "Sources/CalendarAutopilot"),
+        .testTarget(name: "CalendarAutopilotTests", dependencies: ["CalendarAutopilot"]),
     ]
 )
