@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0">
+  <channel>
+    <title>Calendar Autopilot</title>
+    <link>https://github.com/markveltre/CalendarAutopilot</link>
+    <description>Updates for Calendar Autopilot.</description>
+    <language>en</language>
+    <item>
+      <title>Version 1.1</title>
+      <pubDate>Tue, 15 Dec 2026 05:02:38 +0000</pubDate>
+      <sparkle:version>2</sparkle:version>
+      <sparkle:shortVersionString>1.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h3>A welcome tour, and updates that install themselves</h3><ul><li>A short welcome tour shows how Calendar Autopilot works. Open it again any time with Show Tutorial… in the menu.</li><li>If Screen Recording is switched off, Add from Screenshot now tells you and shows where to turn it on, instead of doing nothing.</li><li>Calendar Autopilot now keeps itself up to date. New versions download quietly and install while you&#x27;re away from your Mac. You can switch this off with Install Updates Automatically.</li><li>If your Mac asks again for Calendar or Screen Recording access after this update, allow it once. Later updates keep it.</li></ul>]]></description>
+      <enclosure url="https://github.com/markveltre/CalendarAutopilot/releases/download/v1.1/Calendar-Autopilot-1.1.zip" length="1967027" type="application/octet-stream" sparkle:edSignature="VdOq7i3DnIG1QBj3+ocpFlN5j2lJkl0SaP5AEM7ojWB6laEsioekEritSx3lXTlSVMyvNeTsZPMEaEifzsN2Dg=="></enclosure>
+    </item>
+  </channel>
+</rss><!-- sparkle-signatures:
+edSignature: uw/iXBZ7nqTEZXINxZLTOOlHj6utkt+sWpj5hPezQHDXVVjpRwKs3FvGUwDUlN1HAOZhaD1O/m3kxOPIwYafCQ==
+length: 1935
+-->
