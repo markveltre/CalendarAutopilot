@@ -9,9 +9,11 @@ Needs macOS 13 or later and a Claude Pro or Max plan.
 
 ## Download
 
-Get **Calendar Autopilot.dmg** from the
+Get **Calendar-Autopilot.dmg** from the
 [latest release](https://github.com/markveltre/CalendarAutopilot/releases/latest), then follow the
-steps below (also inside the .dmg).
+steps below (also inside the .dmg). From version 1.1 on, Calendar Autopilot keeps itself up to date:
+new versions download quietly, install while you're away from your Mac, and then show what's new.
+Switch this off in the menu with **Install Updates Automatically**.
 
 ## Build it yourself
 
@@ -20,7 +22,8 @@ steps below (also inside the .dmg).
 ```
 
 This builds `dist/Calendar Autopilot.app` and `dist/Calendar Autopilot.dmg` from the Swift package.
-`./build.sh --install` also copies the app into /Applications and starts it.
+`./build.sh --install` also copies the app into /Applications and starts it. Builds made this way
+never update themselves; public releases come from `~/Projects/_shared/release-app.sh VERSION`.
 
 ---
 

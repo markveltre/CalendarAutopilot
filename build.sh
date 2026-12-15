@@ -21,6 +21,12 @@ cp Resources/card.html "$APP/Contents/Resources/card.html"
 cp Support/How-to-Install.txt "$APP/Contents/Resources/How-to-Install.txt"
 [ -f "Support/Setup Guide.pdf" ] && cp "Support/Setup Guide.pdf" "$APP/Contents/Resources/Setup Guide.pdf"
 
+# Silent auto-updates (AutoUpdate.swift) and the What's New card (WhatsNew.swift).
+mkdir -p "$APP/Contents/Frameworks"
+ditto "$(swift build -c release --show-bin-path)/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
+rm -rf "$APP/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices" "$APP/Contents/Frameworks/Sparkle.framework/XPCServices"
+cp Resources/WhatsNew.json "$APP/Contents/Resources/WhatsNew.json"
+
 # A real signing identity keeps the app "the same app" across rebuilds, so macOS keeps its
 # calendar permission. Used only when this Mac has exactly one; otherwise ad-hoc ("-").
 IDENTITIES="$(security find-identity -v -p codesigning | awk '/^ *[0-9]+\) /{print $2}')"

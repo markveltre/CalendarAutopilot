@@ -75,16 +75,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if args.contains("--share-picker") { shareApp() } else { NSApp.terminate(nil) }
             return
         }
+        let existingUser = Config.load() != nil || TutorialGate.hadPreferencesAtLaunch
+        var otherWindowShowing = true
         if let i = args.firstIndex(of: "--card"), i + 1 < args.count {
             CardWindow.show(item: URL(fileURLWithPath: args[i + 1]))
         } else if !Paths.isTest, !args.contains("--setup"),
                   // Shows once, on first launch, before setup. Anyone already set up (or with saved
                   // settings) from before the tutorial existed never gets it forced on them.
-                  TutorialGate.showAtLaunch(isExistingUser: Config.load() != nil || TutorialGate.hadPreferencesAtLaunch) {
+                  TutorialGate.showAtLaunch(isExistingUser: existingUser) {
             showTutorial()
         } else if args.contains("--setup") || Config.load() == nil {
             SetupWindow.show()
+        } else {
+            otherWindowShowing = false
         }
+        // Every launch: records this version; after an update shows what changed (WhatsNew.swift).
+        if !Paths.isTest { WhatsNew.launch(isExistingUser: existingUser, canShow: !otherWindowShowing) }
+        // Public builds update themselves quietly, while no card or window is open (AutoUpdate.swift).
+        if !Paths.isTest { AutoUpdate.shared.start() }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -97,7 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Menu
 
-    private func buildMenu() -> NSMenu {
+    @MainActor private func buildMenu() -> NSMenu {
         let menu = NSMenu()
         func item(_ title: String, _ action: Selector, _ key: String = "", _ mods: NSEvent.ModifierFlags = []) -> NSMenuItem {
             let i = NSMenuItem(title: title, action: action, keyEquivalent: key)
@@ -115,7 +123,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = item("Set Up Calendars…", #selector(setup))
         _ = item("Edit Calendar Rules…", #selector(editRules))
         loginItem = item("Open at Login", #selector(toggleLogin))
+        menu.addItem(AutoUpdate.shared.menuItem)
         _ = item("Show Tutorial…", #selector(openTutorial))
+        menu.addItem(WhatsNew.menuItem())
         _ = item("How to Use", #selector(howTo))
         _ = item(ShareApp.menuTitle, #selector(shareApp))
         menu.addItem(.separator())

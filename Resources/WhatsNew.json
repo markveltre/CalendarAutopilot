@@ -1,0 +1,11 @@
+{
+  "1.1": {
+    "title": "A welcome tour, and updates that install themselves",
+    "bullets": [
+      { "symbol": "sparkles", "text": "A short welcome tour shows how Calendar Autopilot works. Open it again any time with Show Tutorial… in the menu." },
+      { "symbol": "rectangle.dashed.badge.record", "text": "If Screen Recording is switched off, Add from Screenshot now tells you and shows where to turn it on, instead of doing nothing." },
+      { "symbol": "arrow.down.circle", "text": "Calendar Autopilot now keeps itself up to date. New versions download quietly and install while you're away from your Mac. You can switch this off with Install Updates Automatically." },
+      { "symbol": "lock.shield", "text": "If your Mac asks again for Calendar or Screen Recording access after this update, allow it once. Later updates keep it." }
+    ]
+  }
+}
